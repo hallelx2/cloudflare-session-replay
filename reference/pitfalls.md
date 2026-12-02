@@ -1,0 +1,23 @@
+# Pitfalls, each paid for once
+
+- **A shared edge cache serves a play's answers to real users.** A server-rendered site keeps an edge copy of reads that real users share. A play must bypass every cache: test that two plays with the same stand-in session each read their own recording, and mutation-check the test (remove the bypass and watch it go red).
+- **The hook's return type leaks into every route.** Elysia infers `onRequest`'s return into every route's Eden type, so every admin page failed `tsc` (`Property 'x' does not exist on type 'Response'`). Return `as unknown as undefined`, with a comment.
+- **A recorder route the API hasn't shipped yet.** A site proxy that answers `{mode:"ring"}` when the API 404s starts recording against nothing. Answer `off` on any non-200.
+- **The device claims full mode.** Honour the record header only for a visit the API opened in full mode for the same account. Strip it from device requests at the edge.
+- **Driver source as `Function.toString()`.** A minifier's `__name` helper breaks it. Prebuild a bundle and test that it is current.
+- **Per-isolate caches leak between tests.** Export a `forget…()` and call it in `beforeEach`.
+- **Migration number taken on main while the PR waited.** Recheck the last applied number right before merge and renumber.
+- **Retention test lists every rule.** A new retention rule changes the sweep's result shape; update the test's expected counts.
+- **Turbopack and thin `node_modules`.** A symlinked `node_modules` in a worktree fails `next build` with "Could not find the Next.js package". Use a hard-linked copy (`cp -al`) with workspace links made relative.
+- **Whole-suite-only failures.** A test that mocks a module with only some of its exports breaks every later file in the same bun process. Mock every export.
+- **The user's build is gone.** With preview URLs and version tags off, a play runs on today's build, and a tap can miss. Show the recorded build and mark misses as "not found on this build" Pinning plays to the recorded Worker version is the cure..
+- **Typed text and element text.** These are where names and answers hide. Record selectors and lengths only, and refuse typed text on ingest.
+- **Exported Playwright specs in the unit run.** `bun test` collects `*.spec.ts`; an exported replay spec importing `@playwright/test` breaks the app's suite. Ignore the replay folder's specs in `bunfig.toml`.
+- **A green replay that played nothing.** Report steps played and steps diverged next to the verdict; a fix that removes the button also "removes" the error.
+- **Clock slack in tests.** The 2 s slack means a probe 1.5 s after an answer still gets that answer; write tests against the rule, not the intuition.
+- **A failed request never reaches `onAfterHandle`.** In Elysia an error skips it, so a recording or tape kept there loses exactly the requests you want. Keep them in `onAfterResponse`, and take the tape off the tracer there so it is written once.
+- **A tape kept for a ring-mode visit.** Only a visit the API opened in full mode keeps tapes. Check with the API's own record of the visit, never the header alone, and test that a ring visit keeps nothing.
+- **Credentials on a tape.** Statements on session, sign-in code and key tables keep no parameter values, columns named like a secret are masked in rows, and outbound answers have payment and contact keys masked. Test by scanning a real tape for the test account's token.
+- **`wrangler d1 execute --remote --file` on a live database.** It goes through D1's import endpoint, which refuses every other query until the file is in. Load data with `--command` batches.
+- **A Workers Builds token expires.** Builds then fail before they start and nothing deploys, though the merge looks done. After every merge, read the build's status; when the builder is down, deploy by hand from the tip of `main` only, and say so.
+- **Two builds for consecutive merges race.** Deploy through a script that skips when its commit is no longer the branch tip.
