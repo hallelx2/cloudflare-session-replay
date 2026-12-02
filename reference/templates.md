@@ -47,8 +47,42 @@ app
     // R4: a play is answered from the recording before any route runs.
     // R2/R6: start the tracer; start a tape when the record header is set and a session exists.
   })
-  .onAfterResponse(async (ctx) => {
-    // Take the tape off the tracer (so it is written once), then keep the answer and the tape
-    // only if replay.keepResponse() confirms the visit is in full mode.
+  .onAfterResponse(async ({ request }) => {
+    try {
+      // Take the tape off the tracer (so it is written once), then keep the answer and the tape
+      // only if replay.keepResponse() confirms the visit is in full mode.
+    } finally {
+      afterResponseOf(request).settle(); // tells the Worker entry this request's work is handed off
+    }
   });
 ```
+
+**On Workers, hold the request open for that hook.** Elysia runs `onAfterResponse` with `setImmediate` after the
+handler returns, and workerd drops that work unless something keeps the request alive. Without this, nothing is
+kept: no answers, tapes or trace summaries. Measured on production, where tests under Bun passed. Settle a per-request
+promise at the end of the hook (in `finally`), and in the Worker's `fetch` wait on it with a cap:
+
+```ts
+const afters = new WeakMap<Request, { done: Promise<void>; settle: () => void }>();
+export function afterResponseOf(req: Request) {
+  let a = afters.get(req);
+  if (!a) {
+    let settle = () => {};
+    const done = new Promise<void>((r) => (settle = r));
+    a = { done, settle };
+    afters.set(req, a);
+  }
+  return a;
+}
+
+export default {
+  async fetch(req: Request, env: Env, ctx: ExecutionContext) {
+    const res = await app.fetch(req);
+    const cap = new Promise<void>((r) => setTimeout(r, 10_000)); // a hung write never holds the isolate for long
+    ctx.waitUntil(Promise.race([afterResponseOf(req).done, cap]));
+    return res;
+  },
+};
+```
+
+Prove it in workerd, not only in Bun. Run `wrangler dev --local`, make a recorded request, and check that the visit's kept-answer count went up. Bun's test runner keeps the process alive, so it hides this.
