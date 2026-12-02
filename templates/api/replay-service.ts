@@ -1,4 +1,4 @@
-import { checkChunk, recordedBody, type ReplayChunk, type ReplayMode, REPLAY_LIMITS } from "../shared/replay";
+import { checkChunk, recordedBody, type ReplayChunk, type ReplayMode, REPLAY_LIMITS } from "../shared";
 import { ApiError } from "./support";
 import type { Store } from "./support";
 import { type Tape, tapeKey } from "./tape";
@@ -10,7 +10,7 @@ import { type Tape, tapeKey } from "./tape";
  * trusting the device), writes it to R2 under replay/<day>/<session>/<seq>.json.gz, and keeps one index row per visit
  * in D1 (`replay_sessions`) so admin can list a user's recorded visits. For a fully recorded visit the API also keeps
  * its own answers (stripped of answers, explanations and contact details) under replay/<day>/<session>/api/, which
- * covers calls a server-rendered site makes from its server, which the browser never sees.
+ * covers calls the site makes from its server, which the browser never sees.
  *
  * Who is recorded (R8, owner decision 2, taken at the proposed default): everyone in "ring" mode (the last minutes,
  * sent only when something breaks); "full" for a user an admin follows (`replay_watch`, a support case, with a
@@ -50,7 +50,7 @@ export const WATCH_MAX_DAYS = 14;
 export const REPLAY_RESPONSES_MAX = 2000;
 /** How long a play token lasts (R4). */
 export const PLAY_MS = 2 * 3_600_000;
-export { PLAY_AT_HEADER, PLAY_HEADER } from "../shared/replay";
+export { PLAY_AT_HEADER, PLAY_HEADER } from "../shared";
 
 const enc = new TextEncoder();
 async function hmacHex(secret: string, text: string): Promise<string> {

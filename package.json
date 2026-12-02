@@ -1,0 +1,16 @@
+{
+  "name": "cloudflare-session-replay",
+  "private": true,
+  "description": "Templates for the session-replay skill. Installed only to typecheck them.",
+  "scripts": {
+    "typecheck": "tsc -p templates"
+  },
+  "devDependencies": {
+    "@elysiajs/eden": "1.4.9",
+    "@types/react": "19.2.18",
+    "bun-types": "1.4.2",
+    "next": "16.3.6",
+    "react": "19.2.3",
+    "typescript": "5.9.3"
+  }
+}

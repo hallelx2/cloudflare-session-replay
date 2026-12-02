@@ -6,7 +6,7 @@ import { currentTape } from "./tracing";
  * Wrap your store once: `export const d1Store = (db) => tapedStore(rawD1Store(db))`, and the same for the laptop store.
  */
 /**
- * A store whose statements are written on the running request's tape when it keeps one: each
+ * A store whose statements are written on the running request's tape when it keeps one (R6): each
  * statement with its parameters and the rows it returned, or the error it threw. Outside a taped request it adds
  * nothing but one lookup. Both the D1 store and the local SQLite one are wrapped, so tests record what production does.
  */
@@ -51,3 +51,4 @@ export function tapedStore(inner: Store): Store {
     },
   };
 }
+

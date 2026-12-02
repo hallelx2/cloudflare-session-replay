@@ -1,0 +1,45 @@
+{
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": [
+      "es2022",
+      "dom",
+      "dom.iterable"
+    ],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "types": [
+      "bun-types"
+    ],
+    "paths": {
+      "@/*": [
+        "./admin-next/src/*"
+      ],
+      "@app/shared": [
+        "./shared/index.ts"
+      ],
+      "@app/shared/*": [
+        "./shared/*"
+      ],
+      "@app/api": [
+        "./api/app-type.ts"
+      ],
+      "@elysiajs/eden": [
+        "../.typecheck/eden.d.ts"
+      ]
+    }
+  },
+  "include": [
+    "api",
+    "shared",
+    "client",
+    "admin",
+    "admin-next/src",
+    "../.typecheck/next-globals.d.ts"
+  ]
+}

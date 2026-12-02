@@ -1,6 +1,6 @@
 /*
  * A recorded visit as a timeline the player walks (R4). Pure: both admins' players
- * (every admin build), their tests and the MCP read the same rules for which steps the page plays, how long to wait between them, and where the play starts.
+ * (admin-next, the admin), their tests and the MCP read the same rules for which steps the page plays, how long to wait between them, and where the play starts.
  */
 import type { ReplayChunk, ReplayStep } from "./replay";
 

@@ -17,7 +17,7 @@
 
 /** Sent on API calls of a fully recorded visit, so the API keeps its answers to them (the site's server forwards it). */
 export const RECORD_HEADER = "x-app-record";
-/** The cookie a server-rendered site sets so its server-side calls carry RECORD_HEADER too. */
+/** The cookie the site sets so its server-side calls carry RECORD_HEADER too. */
 /**
  * A play of a recorded visit (R4): the token a replayed page's server sends with every API call, and the step
  * being played (epoch ms on the user's clock). The API answers such a call from the recording, never live.

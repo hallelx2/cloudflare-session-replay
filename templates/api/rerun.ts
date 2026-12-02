@@ -15,7 +15,7 @@ import { MASK, type Tape, type TapeFetch, type TapeStatement, tapeUrl } from "./
  *    that ran then reads exactly what it read; a read the tape does not hold (a fixed query) goes to the seeded copy.
  *    Writes run on the copy, so the request's own changes are there for its later reads. A statement D1 failed on
  *    then fails the same way now.
- * 3. `tapeFetch` answers each outbound call (a model, payment providers, another service over HTTP) with the answer it got then, in order.
+ * 3. `tapeFetch` answers each outbound call (a model, the payment provider, the content engine over HTTP) with the answer it got then, in order.
  *    A call the tape does not hold fails: nothing leaves the laptop.
  * 4. `rerun` runs the request through the app as the code stands, and says what it did then and what it does now.
  *

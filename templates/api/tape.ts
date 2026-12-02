@@ -8,7 +8,7 @@ import type { Param } from "./support";
  * database in place, and fork or clone is "in the future"), so the plan's fallback is built: while a fully recorded
  * visit's request runs, the store and the outbound fetch write down each statement with its parameters and the rows
  * D1 returned, and each outbound call with its answer. `rerun.ts` seeds a local SQLite from the tape and answers the
- * same calls from it: model calls and payment providers are never called again.
+ * same calls from it: model calls and the payment provider are never called again.
  *
  * Only a visit the API opened in full keeps its tapes (a followed user, a support case: audited, 30 days). Secrets
  * never reach a tape: no request header but its content type, no parameter of a statement on a credential (session

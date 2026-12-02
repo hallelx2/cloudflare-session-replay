@@ -11,7 +11,7 @@
  *  - the replay driver injected at the top of every page (src/driver.gen.ts), which plays the steps admin posts to it;
  *  - framing allowed for admin's hosts only, and nothing kept by any cache.
  */
-// driver.gen.ts is built from shared/replay-driver.ts: `export const DRIVER_JS = <bundled source as a string>` (see reference/player.md).
+// driver.gen.ts is built from shared/replay-driver.ts: `export const DRIVER_JS = "<bundled source>"` (reference/player.md).
 import { DRIVER_JS } from "./driver.gen";
 import { cookieOf } from "../api/support";
 
@@ -28,12 +28,12 @@ export const STAND_IN_SESSION = "replay";
 /** The admin hosts allowed to frame a play and to drive it. */
 export const ADMIN_ORIGINS = ["https://admin.example.com"];
 
-/** Your sites behind the replay host (one is fine). Rename to match the Fetcher bindings in Env. */
+/** Your sites behind the replay host (one is fine): rename to match the Fetcher bindings in Env. */
 export type PlaySite = "classic" | "next" | "v3";
 type Check = { session: string; until: number; site: string; viewport: unknown; build: string | null };
 type Env = { CLASSIC: Fetcher; NEXT: Fetcher; V3: Fetcher; API: Fetcher };
 
-/** The router's site for the recorder's site name. A visit the API opened before any page sent a chunk is a server-rendered site's. */
+/** The router's site for the recorder's site name. A visit the API opened before any page sent a chunk is the site's. */
 export function playSite(site: string | null | undefined): PlaySite {
   if (site === "web" || site === "classic") return "classic";
   if (site === "v3") return "v3";

@@ -1,15 +1,30 @@
 ---
 name: session-replay
-description: Build session replay into a Cloudflare app (Workers, D1, R2) so an admin can watch a user's visit run again through the app's own build, every API call answered from what the API sent then. Covers ids on every request, grouped errors, per-request traces, a privacy-safe recorder, the replay host and player, proving a fix against the user's own visit, and re-running one request on a laptop against the data as it was. Use when adding replay, session recording, "see what the user saw", request tracing or waterfalls, error grouping, or a "reproduce this user's bug" tool.
+description: Build the whole "see what each user did" stack into a Cloudflare app (Workers, D1, R2, Analytics Engine) and its admin UI. Covers ids on every request, an event log from every surface, each user's journey, flows and funnels, grouped errors, per-request traces and waterfalls, a privacy-safe recorder, an admin player that replays a visit through the app's own build, proving a fix against the user's own visit, and re-running one request on a laptop against the data as it was. Use when adding analytics events, user journeys, funnels, error tracking, request tracing, session replay, or a "reproduce this user's bug" tool, or when building any of their admin pages.
 ---
 
-# Session replay on Cloudflare
+# Users, journeys and replay on Cloudflare
 
-**Replay** means an admin opens a user's visit and watches it run again *through the app's own build*. Every API call is answered from what the API sent that user at the time, and each call's waterfall shows underneath.
+This skill builds one loop:
 
-The recorder keeps **inputs and API answers, never pixels**. A pixel recorder (rrweb and the like) copies whatever was on screen, private content included. This one replays the real app, so a fix can be proved against the user's own visit.
+**an error group → the users it hit → one user's journey → the visit, replayed → the fix → proved on that same visit.**
 
-`templates/` holds working TypeScript from a production build. Copy a file, rename the names marked in [reference/templates.md](reference/templates.md), and keep its tests' ideas. How each phase maps to Workers, D1, R2, Durable Objects and HTMLRewriter is in [reference/cloudflare.md](reference/cloudflare.md).
+The layers that make the loop possible:
+
+| Layer | Answers |
+|---|---|
+| Ids (R0) | Which visit, request, build and device was this? |
+| Event log | What did people do, on every surface? |
+| Journeys and flows | What did this one person do? Where does everyone stop? |
+| Errors (R1) | What broke, for whom, and has it come back? |
+| Traces (R2) | Why was this request slow, and what did it touch? |
+| Replay (R3, R4, R5, R7) | What exactly did the user see, and does the fix hold on their visit? |
+| Tape (R6) | What did this request read and get told, run again on a laptop? |
+| Admin UI | One page per question above, linked to each other. |
+
+**Replay** means an admin opens a user's visit and watches it run again *through the app's own build*. Every API call is answered from what the API sent that user at the time, with each call's waterfall underneath. The recorder keeps **inputs and API answers, never pixels**. A pixel recorder (rrweb and the like) copies whatever was on screen, private content included; this one replays the real app.
+
+`templates/` holds working TypeScript from a production build, with the names made generic, covering every layer and the admin pages. Copy a file and rename what [reference/templates.md](reference/templates.md) lists. How each layer maps to Workers, D1, R2, Analytics Engine, Pipelines and HTMLRewriter is in [reference/cloudflare.md](reference/cloudflare.md). How to build the pages is in [reference/admin-ui.md](reference/admin-ui.md).
 
 ## Before you start
 
@@ -33,11 +48,22 @@ Every request carries two ids:
 Also send the client, its build, and the device: kind, screen and network.
 *Done when* one id joins a page view, its API calls and its errors in Workers Logs.
 
+### Events: one log from every surface (with R0)
+Build one list of event names with typed props, and one tracker shared by every client. Batches go through the site's own server to `POST /events`, and the API writes them to Analytics Engine (live reads) and Pipelines → R2 (the permanent archive). D1 gets daily rollups only, never a row per event. Events carry ids and labels, never what a user typed. Details are in [reference/events.md](reference/events.md).
+*Done when* a page view, a tap on a feature and a server-side event from the same visit come back from one Analytics Engine query by user id.
+
 ### R1: errors, grouped
 Put a client error handler on every surface, and record the API's own 5xx. Fingerprint errors into **groups** by kind, normalised message, and where they happened.
 
 Each group keeps its recent hits with their session and request ids. It also has a state machine (open → resolved, and back to open as a *regression*) whose moves are audited.
 *Done when* a thrown error shows as one group listing the sessions it reached.
+
+### Journeys and flows
+- **One user's journey**: their moments in order over 7, 30 or 90 days. Merge the event log (indexed by user id and by every anonymous id they had before signing up) with D1 records (account, payments, work done, messages sent). Fold noise into one moment per visit.
+- **Flows**: each flow is data, an ordered list of screens with what counts as reaching each. The report gives reach, drop, median time and errors per screen, plus who stopped where. A screen nothing measures says "not measured", never 0.
+
+Details are in [reference/journeys.md](reference/journeys.md).
+*Done when* the sign-up flow's numbers match a hand count from the log for one day, and a user who stopped at a screen opens to their journey.
 
 ### R2: a trace per request
 Wrap the API's database, outbound `fetch`, R2 and service bindings in **spans**. Each span records kind, name, start offset, ms, rows read and written, and status. The tracer lives in `AsyncLocalStorage` (`templates/api/tracing.ts`).
@@ -94,6 +120,17 @@ D1 cannot clone a point in time into a separate database, so record a **tape** i
 
 A laptop script seeds a local SQLite database from the tape and runs the request through this checkout's API. Paid model calls and payment providers are **never called again**: they are answered from the tape. How it works and where it stops is in [reference/rerun.md](reference/rerun.md).
 *Done when* a recorded failure still fails on the tape, a fix makes it pass, and no network call leaves the laptop.
+
+## The admin UI
+Build the pages as each layer lands, not at the end. Every page is server-rendered with the admin's token, has loading, empty, partial and error states, renders user text as text, and works at phone width. The pages:
+
+- **Recorded visits**, with the watch list.
+- **One visit's player**: a frame, transport, steps, calls, and a waterfall per call.
+- **Error groups**, each with a drawer of hits.
+- **Flows**.
+- **One user's journey**.
+
+Each links to the next in the loop above. Specs, the player's controls and both implementations (Next.js, and plain HTML) are in [reference/admin-ui.md](reference/admin-ui.md).
 
 ## Rules that bit us
 

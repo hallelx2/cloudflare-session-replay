@@ -2,6 +2,9 @@
 
 | Need | Cloudflare piece | Notes |
 |---|---|---|
+| Event log, live reads | Analytics Engine dataset, indexed by user id (or anonymous id) | Read through the SQL API with a timeout and a row cap. About three months kept. |
+| Event log, archive | Pipelines stream → R2 (Parquet) | The permanent copy. Never D1 rows per event; D1 gets daily rollups from a cron. |
+| Journey and flow reads | API admin routes that query Analytics Engine plus D1 | Cache a flow report per window in a D1 snapshot row (~15 min); never cache a failed read. |
 | Request-scoped tracer and tape | `AsyncLocalStorage` (`nodejs_compat`) | One store per request. Spans and tape entries attach to `currentTracer()`. |
 | Index of visits, errors, watches, audit | D1 | Small rows only: the bodies live in R2. Index by session and by day. |
 | Recording chunks, kept answers, traces, tapes | One R2 bucket, e.g. `app-traces` | Keys `replay/<UTC day>/<session>/…` and `traces/<day>/…`. gzip with `CompressionStream`. |
@@ -22,8 +25,10 @@
 ```jsonc
 // API wrangler.jsonc
 "r2_buckets": [{ "binding": "TRACES", "bucket_name": "app-traces" }],
+"analytics_engine_datasets": [{ "binding": "EVENTS", "dataset": "app_events" }],
+"pipelines": [{ "binding": "EVENT_STREAM", "pipeline": "app-events" }],
 "compatibility_flags": ["nodejs_compat"]
-// secret: REPLAY_SECRET (wrangler secret put REPLAY_SECRET)
+// secrets: REPLAY_SECRET (play tokens); CF_ANALYTICS_TOKEN, CF_ACCOUNT_ID (reading Analytics Engine)
 
 // replay host wrangler.jsonc
 "routes": [{ "pattern": "replay.example.com", "custom_domain": true }],

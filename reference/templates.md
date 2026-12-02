@@ -2,18 +2,32 @@
 
 Working code from a production build, with its names made generic. Each file says at the top which phase it serves. It typechecks with `tsc --strict` against Bun and the DOM libs.
 
-| File | Phase | What it is |
+| File | Layer | What it is |
 |---|---|---|
-| `shared/replay.ts` | R3, R4 | Step and chunk shapes, the masking rules, limits, header and cookie names, the seeded `Math.random`, the matching rule. Shared by every client and the API. |
-| `shared/replay-driver.ts` | R4 | The script the replay host injects into every page: seeds random, plays steps posted by the admin player, reports each result. |
-| `shared/replay-timeline.ts` | R4, R7 | A recording as a timeline the player walks. Pure, so any admin and the phone breadcrumbs reuse it. |
+| `shared/trace.ts` | R0 | Session and request ids, the visit cookie, parsing the user agent, device context for web. |
+| `shared/events.ts` | Events | The event list with typed props, limits, `checkEvent`, and `createTracker` for any client. |
+| `shared/machines.ts` | R1 | Declared state machines: `guardSql` for guarded status writes, `triggerSql` for D1 triggers that refuse illegal moves, and the error group machine. |
+| `shared/errors-report.ts` | R1 | Error fingerprints and normalising (numbers and ids blurred), shared by the browser and the API. |
+| `shared/journey.ts` | Journey | Stages and the moment shape for one user's journey. |
+| `shared/journeys.ts` | Flows | Flows as data: screens and what counts as reaching each. |
+| `shared/replay.ts` | R3, R4 | Step and chunk shapes, the masking rules, limits, header and cookie names, the seeded `Math.random`, the matching rule. |
+| `shared/replay-driver.ts` | R4 | The script the replay host injects into every page: seeds random, plays steps posted by the player, reports each result. |
+| `shared/replay-timeline.ts` | R4, R7 | A recording as a timeline the player walks. Pure, so every player reuses it. |
+| `client/track.ts` | Events | The web client: batching, beacon on close, a localStorage queue, the anonymous id. |
+| `api/events.ts`, `api/track.ts` | Events | Ingest and server-side tracking to Analytics Engine and Pipelines. |
+| `api/errors.ts` | R1 | Error groups and hits, regressions, guarded status moves. |
 | `api/tracing.ts` | R2, R6 | The tracer in `AsyncLocalStorage`, spans, the traced `fetch`, and `currentTape()`. |
+| `api/journey.ts` | Journey | One user's moments from the event log and D1. |
+| `api/journeys.ts` | Flows | The flow report and who stopped where, cached per window. |
 | `api/replay-service.ts` | R3, R4, R6, R8 | Ingest (checks and strips again), keeping the API's own answers, watches, play tokens, reading recordings and tapes, all audited. |
-| `api/tape.ts` | R6 | The tape: entries, caps, masking, keys. |
-| `api/taped-store.ts` | R6 | Wraps any store so its statements land on the running request's tape. |
-| `api/rerun.ts` | R6 | Seed a local SQLite from a tape, sign in as the user, swap the store and `fetch`, run the request, give a verdict. |
-| `api/support.ts` | all | The small helpers the others import (`Store`, `ApiError`, `sha256`, `cookieOf`). Use your app's own where it has them. |
+| `api/tape.ts`, `api/taped-store.ts`, `api/rerun.ts` | R6 | The tape, the store wrapper that writes it, and the laptop re-run. |
+| `api/support.ts`, `api/app-type.ts` | all | The small helpers and types the others import. Use your app's own where it has them. |
+| `migrations/` | R1, R3 | D1 tables for error groups and hits, recorded visits and watches. Renumber after your last migration. |
 | `replay-host/replay-host.ts` | R4 | The replay host Worker's handler. |
+| `admin-next/` | UI | The admin pages in Next.js, with their kit (reference/admin-ui.md). |
+| `admin/` | UI | The player and the journey views for a plain HTML admin. |
+
+`templates/tsconfig.json` typechecks all of it (`bunx tsc -p templates` after `bun install`, see the root `package.json`).
 
 ## Names to change
 

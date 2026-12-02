@@ -10,7 +10,7 @@ import { type TapeRecorder, tapeFetch } from "./tape";
  *   own time and the wall time, the retries it took;
  * - `fetch`: each outbound call (the fetch handed to the services): method, host and path (never the query string or
  *   a header), status, time, the error if it failed;
- * - `r2`, `do`, `service`: calls on the R2 buckets, Durable Object namespaces and service bindings (another service) the Worker
+ * - `r2`, `do`, `service`: calls on the R2 buckets, Durable Object namespaces and service bindings (the content engine) the Worker
  *   binds (traceBinding).
  *
  * When the request ends the app hands the trace to its sink (traceSink): a summary of every request to Analytics

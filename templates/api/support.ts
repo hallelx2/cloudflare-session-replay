@@ -47,3 +47,20 @@ export function cookieOf(header: string | null, name: string): string | null {
   }
   return null;
 }
+
+/** The env fields these templates read. Merge into your own Env. */
+export type Env = {
+  /** Staff and test addresses, left out of journeys and funnels (a `name+tag@domain` counts as `name@domain`). */
+  adminEmails: string[];
+  /** Analytics Engine's SQL API: an API token with Account Analytics read, and the account. */
+  d1Analytics?: { token: string; accountId: string; databaseId: string } | null;
+};
+
+/** Is this address the team's own (or a plus-address of one)? */
+export function isStaff(email: string, staff: string[]) {
+  const e = email.toLowerCase();
+  return staff.some((s) => {
+    const [local, domain] = s.toLowerCase().split("@");
+    return e === s.toLowerCase() || (!!local && !!domain && e.startsWith(`${local}+`) && e.endsWith(`@${domain}`));
+  });
+}
